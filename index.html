@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111111" />
+    <meta
+      name="description"
+      content="A fast, local-first bedside form for calculating APACHE II and qSOFA scores."
+    />
+    <title>ICUQ — APACHE II + qSOFA</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#top" aria-label="ICUQ home">
+        <span class="brand-mark" aria-hidden="true">+</span>
+        <span>ICUQ</span>
+      </a>
+      <div class="header-meta">
+        <span class="save-state" id="saveState" role="status">Stored on this device</span>
+        <button class="text-button" id="clearButton" type="button">Clear form</button>
+      </div>
+    </header>
+
+    <main id="top" class="page-shell">
+      <section class="intro" aria-labelledby="pageTitle">
+        <p class="eyebrow">Dept. of Critical Care Medicine</p>
+        <h1 id="pageTitle">
+          <span>Mother Hospital, Thrissur.</span>
+          <span>ICU Mortality Prediction Support.</span>
+        </h1>
+        <p class="intro-copy">
+          Enter one set of observations and labs. APACHE II and qSOFA update instantly—no submit button,
+          no repeated values.
+        </p>
+        <div class="notice">
+          <span class="notice-icon" aria-hidden="true">i</span>
+          <p>
+            For APACHE II, enter the worst values from the first 24 hours in ICU. qSOFA reflects the
+            entered SBP, respiratory rate, and GCS; interpret it only when those values represent the
+            same bedside assessment. qSOFA is intended for adults with suspected infection outside the ICU.
+          </p>
+        </div>
+      </section>
+
+      <div class="workspace">
+        <form id="scoreForm" class="score-form" novalidate autocomplete="off">
+          <section class="form-card patient-card" aria-labelledby="patientHeading">
+            <div class="section-heading">
+              <span class="section-index">00</span>
+              <div>
+                <p class="section-kicker">Patient</p>
+                <h2 id="patientHeading">Identify this record</h2>
+              </div>
+            </div>
+            <div class="field-grid patient-grid">
+              <label class="field-block">
+                <span class="field-label">Patient name <span class="optional">Optional</span></span>
+                <span class="input-shell">
+                  <input
+                    id="patientName"
+                    name="patientName"
+                    data-save
+                    type="text"
+                    placeholder="Full name"
+                    autocomplete="name"
+                  />
+                </span>
+              </label>
+              <label class="field-block">
+                <span class="field-label">Patient ID <span class="optional">Optional</span></span>
+                <span class="input-shell">
+                  <input
+                    id="patientId"
+                    name="patientId"
+                    data-save
+                    type="text"
+                    placeholder="MRN / hospital ID"
+                    autocomplete="off"
+                  />
+                </span>
+              </label>
+            </div>
+          </section>
+
+          <section class="form-card" aria-labelledby="vitalsHeading">
+            <div class="section-heading">
+              <span class="section-index">01</span>
+              <div>
+                <p class="section-kicker">Vitals</p>
+                <h2 id="vitalsHeading">At the bedside</h2>
+              </div>
+            </div>
+
+            <div class="field-grid vitals-grid">
+              <label class="field-block">
+                <span class="field-label-row">
+                  <span class="field-label">Age</span>
+                  <span class="point-chip" data-points-for="age">—</span>
+                </span>
+                <span class="input-shell">
+                  <input id="age" name="age" data-save type="number" inputmode="numeric" min="18" max="120" placeholder="—" />
+                  <span class="unit">years</span>
+                </span>
+              </label>
+
+              <label class="field-block">
+                <span class="field-label-row">
+                  <span class="field-label">Core temperature</span>
+                  <span class="point-chip" data-points-for="temperature">—</span>
+                </span>
+                <span class="input-shell">
+                  <input
+                    id="temperature"
+                    name="temperature"
+                    data-save
+                    type="number"
+                    inputmode="decimal"
+                    min="20"
+                    max="45"
+                    step="0.1"
+                    placeholder="—"
+                  />
+                  <span class="unit">°C</span>
+                </span>
+              </label>
+
+              <fieldset class="field-block field-span-2 bp-fieldset">
+                <legend class="field-label-row">
+                  <span class="field-label">Blood pressure</span>
+                  <span class="point-chip" data-points-for="map">—</span>
+                </legend>
+                <div class="bp-grid">
+                  <label class="mini-field">
+                    <span>SBP</span>
+                    <span class="input-shell compact">
+                      <input id="sbp" name="sbp" data-save type="number" inputmode="numeric" min="20" max="300" placeholder="—" />
+                      <span class="unit">mmHg</span>
+                    </span>
+                  </label>
+                  <span class="bp-divider" aria-hidden="true">/</span>
+                  <label class="mini-field">
+                    <span>DBP</span>
+                    <span class="input-shell compact">
+                      <input id="dbp" name="dbp" data-save type="number" inputmode="numeric" min="10" max="200" placeholder="—" />
+                      <span class="unit">mmHg</span>
+                    </span>
+                  </label>
+                  <label class="map-output">
+                    <span>MAP <em>optional</em></span>
+                    <input
+                      id="map"
+                      name="map"
+                      data-save
+                      type="number"
+                      inputmode="decimal"
+                      min="0"
+                      max="300"
+                      step="0.1"
+                      placeholder="Auto"
+                      aria-label="Recorded mean arterial pressure"
+                    />
+                    <small>mmHg</small>
+                  </label>
+                </div>
+                <p class="field-help">Enter recorded MAP when available; otherwise it is estimated from SBP/DBP.</p>
+              </fieldset>
+
+              <label class="field-block">
+                <span class="field-label-row">
+                  <span class="field-label">Heart rate</span>
+                  <span class="point-chip" data-points-for="heartRate">—</span>
+                </span>
+                <span class="input-shell">
+                  <input id="heartRate" name="heartRate" data-save type="number" inputmode="numeric" min="10" max="300" placeholder="—" />
+                  <span class="unit">bpm</span>
+                </span>
+              </label>
+
+              <label class="field-block">
+                <span class="field-label-row">
+                  <span class="field-label">Respiratory rate</span>
+                  <span class="point-chip" data-points-for="respiratoryRate">—</span>
+                </span>
+                <span class="input-shell">
+                  <input
+                    id="respiratoryRate"
+                    name="respiratoryRate"
+                    data-save
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    max="100"
+                    placeholder="—"
+                  />
+                  <span class="unit">/min</span>
+                </span>
+                <span class="shared-note">qSOFA · same snapshot only</span>
+              </label>
+            </div>
+          </section>
+
+          <section class="form-card" aria-labelledby="oxygenHeading">
+            <div class="section-heading">
+              <span class="section-index">02</span>
+              <div>
+                <p class="section-kicker">Respiratory</p>
+                <h2 id="oxygenHeading">Oxygenation</h2>
+              </div>
+            </div>
+
+            <fieldset class="field-block">
+              <legend class="field-label">Inspired oxygen</legend>
+              <div class="segmented-control">
+                <label>
+                  <input type="radio" name="oxygenMode" value="pao2" data-save checked />
+                  <span>FiO₂ &lt; 50%</span>
+                </label>
+                <label>
+                  <input type="radio" name="oxygenMode" value="aado2" data-save />
+                  <span>FiO₂ ≥ 50%</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <label class="field-block oxygen-value-field">
+              <span class="field-label-row">
+                <span class="field-label" id="oxygenLabel">PaO₂</span>
+                <span class="point-chip" data-points-for="oxygen">—</span>
+              </span>
+              <span class="input-shell input-shell-large">
+                <input
+                  id="oxygenValue"
+                  name="oxygenValue"
+                  data-save
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  max="800"
+                  step="0.1"
+                  placeholder="—"
+                />
+                <span class="unit">mmHg</span>
+              </span>
+              <span class="field-help" id="oxygenHelp">Use arterial PaO₂ when FiO₂ is below 50%.</span>
+            </label>
+          </section>
+
+          <section class="form-card" aria-labelledby="labsHeading">
+            <div class="section-heading">
+              <span class="section-index">03</span>
+              <div>
+                <p class="section-kicker">Labs</p>
+                <h2 id="labsHeading">Bloods &amp; acid–base</h2>
+              </div>
+            </div>
+
+            <fieldset class="field-block field-span-2 acid-fieldset">
+              <legend class="field-label">Acid–base measurement</legend>
+              <div class="segmented-control compact-segments">
+                <label>
+                  <input type="radio" name="acidMode" value="ph" data-save checked />
+                  <span>Arterial pH</span>
+                </label>
+                <label>
+                  <input type="radio" name="acidMode" value="hco3" data-save />
+                  <span>HCO₃⁻ · no ABG</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="field-grid labs-grid">
+              <label class="field-block field-span-2 featured-lab">
+                <span class="field-label-row">
+                  <span class="field-label" id="acidLabel">Arterial pH</span>
+                  <span class="point-chip" data-points-for="acidBase">—</span>
+                </span>
+                <span class="input-shell input-shell-large">
+                  <input
+                    id="acidValue"
+                    name="acidValue"
+                    data-save
+                    type="number"
+                    inputmode="decimal"
+                    min="6.5"
+                    max="8"
+                    step="0.01"
+                    placeholder="—"
+                  />
+                  <span class="unit" id="acidUnit">pH</span>
+                </span>
+                <span class="field-help" id="acidHelp">Use arterial pH when an ABG is available.</span>
+              </label>
+
+              <label class="field-block">
+                <span class="field-label-row">
+                  <span class="field-label">Sodium</span>
+                  <span class="point-chip" data-points-for="sodium">—</span>
+                </span>
+                <span class="input-shell">
+                  <input id="sodium" name="sodium" data-save type="number" inputmode="decimal" min="80" max="220" step="0.1" placeholder="—" />
+                  <span class="unit">mmol/L</span>
+                </span>
+              </label>
+
+              <label class="field-block">
+                <span class="field-label-row">
+                  <span class="field-label">Potassium</span>
+                  <span class="point-chip" data-points-for="potassium">—</span>
+                </span>
+                <span class="input-shell">
+                  <input id="potassium" name="potassium" data-save type="number" inputmode="decimal" min="1" max="10" step="0.1" placeholder="—" />
+                  <span class="unit">mmol/L</span>
+                </span>
+              </label>
+
+              <div class="field-block creatinine-block">
+                <label>
+                  <span class="field-label-row">
+                    <span class="field-label">Creatinine</span>
+                    <span class="point-chip" data-points-for="creatinine">—</span>
+                  </span>
+                  <span class="input-shell">
+                    <input
+                      id="creatinine"
+                      name="creatinine"
+                      data-save
+                      type="number"
+                      inputmode="decimal"
+                      min="0"
+                      max="20"
+                      step="0.1"
+                      placeholder="—"
+                    />
+                    <span class="unit">mg/dL</span>
+                  </span>
+                </label>
+                <label class="check-row small-check">
+                  <input id="acuteRenalFailure" name="acuteRenalFailure" data-save type="checkbox" />
+                  <span class="custom-check" aria-hidden="true"></span>
+                  <span>Acute renal failure <small>doubles creatinine points</small></span>
+                </label>
+              </div>
+
+              <label class="field-block">
+                <span class="field-label-row">
+                  <span class="field-label">Hematocrit</span>
+                  <span class="point-chip" data-points-for="hematocrit">—</span>
+                </span>
+                <span class="input-shell">
+                  <input id="hematocrit" name="hematocrit" data-save type="number" inputmode="decimal" min="5" max="80" step="0.1" placeholder="—" />
+                  <span class="unit">%</span>
+                </span>
+              </label>
+
+              <label class="field-block">
+                <span class="field-label-row">
+                  <span class="field-label">White cell count</span>
+                  <span class="point-chip" data-points-for="wbc">—</span>
+                </span>
+                <span class="input-shell">
+                  <input id="wbc" name="wbc" data-save type="number" inputmode="decimal" min="0" max="100" step="0.1" placeholder="—" />
+                  <span class="unit">×10³/µL</span>
+                </span>
+              </label>
+            </div>
+          </section>
+
+          <section class="form-card" aria-labelledby="neuroHeading">
+            <div class="section-heading">
+              <span class="section-index">04</span>
+              <div>
+                <p class="section-kicker">Neurology</p>
+                <h2 id="neuroHeading">Consciousness</h2>
+              </div>
+            </div>
+
+            <div class="gcs-layout">
+              <div class="field-block">
+                <span class="field-label-row">
+                  <label class="field-label" for="gcs">Glasgow Coma Scale</label>
+                  <span class="point-chip" data-points-for="gcs">—</span>
+                </span>
+                <div class="stepper">
+                  <button type="button" class="stepper-button" data-step="-1" aria-label="Decrease GCS">−</button>
+                  <input id="gcs" name="gcs" data-save type="number" inputmode="numeric" min="3" max="15" placeholder="—" />
+                  <button type="button" class="stepper-button" data-step="1" aria-label="Increase GCS">+</button>
+                </div>
+                <p class="field-help">APACHE points = 15 − actual GCS.</p>
+              </div>
+              <button class="quick-value" id="alertButton" type="button">
+                <span class="quick-value-label">Quick entry</span>
+                <strong>Alert</strong>
+                <span>Set GCS to 15</span>
+              </button>
+            </div>
+            <div class="derived-criterion" id="mentationStatus" aria-live="polite">
+              <span class="criterion-dot"></span>
+              <span>qSOFA mentation criterion waiting for GCS</span>
+            </div>
+          </section>
+
+          <section class="form-card" aria-labelledby="historyHeading">
+            <div class="section-heading">
+              <span class="section-index">05</span>
+              <div>
+                <p class="section-kicker">History</p>
+                <h2 id="historyHeading">Chronic health</h2>
+              </div>
+              <span class="point-chip section-points" data-points-for="chronicHealth">0 pts</span>
+            </div>
+
+            <label class="check-row chronic-toggle">
+              <input id="severeChronic" name="severeChronic" data-save type="checkbox" />
+              <span class="custom-check" aria-hidden="true"></span>
+              <span>
+                Severe chronic organ insufficiency or immunocompromise
+                <small>Present before this admission</small>
+              </span>
+            </label>
+
+            <fieldset id="admissionContext" class="context-options" disabled hidden>
+              <legend>Admission context</legend>
+              <label>
+                <input type="radio" name="admissionType" value="nonoperative" data-save checked />
+                <span>
+                  <strong>Non-operative or emergency post-op</strong>
+                  <small>+5 points</small>
+                </span>
+              </label>
+              <label>
+                <input type="radio" name="admissionType" value="elective" data-save />
+                <span>
+                  <strong>Elective post-op</strong>
+                  <small>+2 points</small>
+                </span>
+              </label>
+            </fieldset>
+
+            <details class="definition-details">
+              <summary>What qualifies?</summary>
+              <p>
+                Examples include biopsy-proven cirrhosis with portal hypertension, NYHA class IV heart
+                failure, severe chronic respiratory disease, chronic dialysis, or clinically significant
+                immunosuppression. Apply the original APACHE II definitions and local policy.
+              </p>
+            </details>
+          </section>
+
+          <section class="clinical-note" aria-label="Clinical safety note">
+            <strong>Decision support, not a diagnosis.</strong>
+            <p>
+              Verify every value and result before clinical use. qSOFA is a prompt to investigate or
+              escalate—not a rule-out test or a standalone definition of sepsis.
+            </p>
+            <p class="source-links">
+              Sources:
+              <a href="https://pubmed.ncbi.nlm.nih.gov/3928249/" target="_blank" rel="noreferrer">APACHE II · Knaus et al.</a>
+              <a href="https://jamanetwork.com/journals/jama/fullarticle/2492881" target="_blank" rel="noreferrer">Sepsis-3 · Singer et al.</a>
+            </p>
+          </section>
+        </form>
+
+        <aside class="results-panel" aria-label="Live score results">
+          <div class="results-header">
+            <div>
+              <p class="eyebrow">Live result</p>
+              <h2 id="resultPatient">Unidentified patient</h2>
+              <p id="resultPatientId">No patient ID</p>
+            </div>
+            <span class="live-dot" title="Updates automatically"><i></i>Live</span>
+          </div>
+
+          <section class="result-block apache-result" aria-labelledby="apacheResultLabel">
+            <div class="result-title-row">
+              <h3 id="apacheResultLabel">APACHE II</h3>
+              <span class="status-pill" id="apacheStatus">13 fields left</span>
+            </div>
+            <div class="score-number-row">
+              <strong class="score-number" id="apacheScore">—</strong>
+              <span>points</span>
+            </div>
+            <div class="progress-track" aria-hidden="true"><span id="apacheProgress"></span></div>
+            <p class="result-caption" id="apacheCaption">Enter values to begin the acute severity score.</p>
+            <dl class="score-breakdown">
+              <div><dt>Acute physiology</dt><dd id="apsScore">0</dd></div>
+              <div><dt>Age</dt><dd id="ageScore">0</dd></div>
+              <div><dt>Chronic health</dt><dd id="chronicScore">0</dd></div>
+            </dl>
+          </section>
+
+          <section class="result-block qsofa-result" aria-labelledby="qsofaResultLabel">
+            <div class="result-title-row">
+              <h3 id="qsofaResultLabel">qSOFA</h3>
+              <span class="status-pill" id="qsofaStatus">3 fields left</span>
+            </div>
+            <div class="score-number-row small-score">
+              <strong class="score-number" id="qsofaScore">—</strong>
+              <span>/ 3</span>
+            </div>
+            <ul class="criteria-list">
+              <li id="criterionSbp"><span></span><div><strong>SBP ≤ 100</strong><small>Waiting for value</small></div></li>
+              <li id="criterionRr"><span></span><div><strong>RR ≥ 22</strong><small>Waiting for value</small></div></li>
+              <li id="criterionGcs"><span></span><div><strong>Altered mentation</strong><small>Waiting for GCS</small></div></li>
+            </ul>
+            <p class="qsofa-guidance" id="qsofaGuidance">Complete all three bedside criteria.</p>
+          </section>
+
+          <button class="copy-button" id="copyButton" type="button">
+            <span>Copy clinical summary</span>
+            <span aria-hidden="true">↗</span>
+          </button>
+          <p class="storage-note">
+            <span aria-hidden="true">○</span>
+            Autosaved locally in this browser. Nothing is sent to a server.
+          </p>
+        </aside>
+      </div>
+    </main>
+
+    <div class="mobile-score-dock" aria-label="Live scores">
+      <div>
+        <span>APACHE II</span>
+        <strong id="mobileApacheScore">—</strong>
+      </div>
+      <div>
+        <span>qSOFA</span>
+        <strong id="mobileQsofaScore">—</strong>
+      </div>
+      <a href="#top" aria-label="Jump to score summary">↑</a>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
